@@ -11,7 +11,7 @@ Grandpa Walter's Mega Mart was once the pride of the town, until PriceKing opene
 - Star ratings that affect your prices
 - Endgame warehouse with trucks, forklifts, conveyors and robots
 - 50 goals in 5 chapters and 12 cutscenes
-- Saves automatically in the browser
+- Saves automatically in the browser, with export/import of save codes
 
 ## Play
 Open `index.html` in a browser. Everything is in one file, with no build step and no server.
