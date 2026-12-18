@@ -65,6 +65,10 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch
 .galbox{max-width:360px!important}.galbox #gallist{display:grid;gap:6px;margin:10px 0}.gsc{font:400 10px/1.4 "Press Start 2P",monospace;text-align:left;background:#fff;color:#1b2433;border:3px solid #1b2433;padding:8px 10px;cursor:pointer;min-height:40px}.gsc:hover{background:#ffe066}
 .ghead{display:flex;justify-content:space-between;align-items:center}.scbtn{font:400 10px "Press Start 2P",monospace;background:var(--gold);color:#1b2433;border:3px solid var(--edge);padding:6px 8px;cursor:pointer;min-height:36px}
 .chap{font:400 10px/1.5 "Press Start 2P",monospace;color:var(--acc);margin-bottom:6px}.dl{font-weight:700;margin-bottom:8px}.dl.hot{color:var(--bad);animation:blink .8s steps(2) infinite}
+.saverow{display:flex;gap:8px;margin-top:14px}.sv{font:400 10px "Press Start 2P",monospace;background:var(--card);color:var(--ink);border:3px solid var(--edge);padding:8px 10px;cursor:pointer;min-height:40px}
+.savebox{max-width:380px!important;text-align:left!important;display:flex;flex-direction:column;gap:8px}.savebox textarea{width:100%;box-sizing:border-box;font:12px monospace;border:3px solid #1b2433;padding:6px;resize:vertical;word-break:break-all}
+.savebtns{display:flex;gap:8px}.ok.gray{background:#6b7280}
+.nostore{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);width:min(440px,92%);background:var(--bad);color:#fff;border:3px solid #1b2433;padding:8px 10px;font-size:14px;z-index:25;text-align:center}.nostore a{color:#fff;font-weight:700}.nostore.on{display:block}
 .tut-hl{position:relative;z-index:20;outline:4px solid var(--gold);outline-offset:3px;animation:hl .8s ease-in-out infinite alternate}
 @keyframes hl{to{outline-color:transparent}}
 .ibar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;background:#fff;color:#1b2433;border:3px solid var(--edge);padding:6px 10px;min-height:60px;font-size:15px;line-height:1.3}
@@ -124,6 +128,8 @@ button{font:inherit;color:inherit}
 <div class="tut" id="tut"><div class="tt"></div><div class="tx"></div><div class="tr"><span class="small tn"></span><span><button class="skip" type="button">Skip</button><button class="go tnext" type="button">Next</button></span></div></div>
 <div class="scn" id="scn"><button class="sskip" type="button">SKIP ▸▸</button><div class="sbox"><img alt=""><div><div class="sn"></div><div class="stx"></div></div><span class="snx">▼</span></div></div>
 <div class="modal" id="gal"><div class="galbox"><b>SCENES</b><div id="gallist"></div><button class="ok" id="galclose" type="button">Close</button></div></div>
+<div class="modal" id="savem"><div class="savebox"><b id="savet">EXPORT SAVE</b><span class="small" id="saveh"></span><textarea id="savetx" rows="5" spellcheck="false"></textarea><div class="savebtns"><button class="ok" id="savego" type="button">Copy</button><button class="ok gray" id="saveclose" type="button">Close</button></div></div></div>
+<div class="nostore" id="nostore">Your browser blocks saving here, so progress will be lost. <a id="nostorelink" href="#" target="_blank" rel="noopener">Open the game in its own tab</a> to save normally.</div>
 <div class="modal" id="modal"><div><b>Welcome back!</b><span id="offtxt"></span><br><button class="ok" id="okbtn" type="button">Collect</button></div></div>
 </div></div>
 <div class="ibar" id="info"></div>
@@ -137,6 +143,7 @@ button{font:inherit;color:inherit}
 <div class="staff" id="staff"></div>
 <h2>UPGRADES</h2>
 <div class="upgs" id="upgs"></div>
+<div class="saverow"><button class="sv" id="expbtn" type="button">Export save</button><button class="sv" id="impbtn" type="button">Import save</button></div>
 <button class="reset" id="reset" type="button">Reset progress</button>
 </div>
 </div>
@@ -1228,7 +1235,10 @@ function renderUI(){
 }
 
 /* ================= Speichern ================= */
-const KEY='supermarkt-idle-v1';
+const KEY='silvanbrors-megamart-v1',OLD_KEY='supermarkt-idle-v1';
+let storageOK=true;
+try{const t='silvanbrors-megamart-test';localStorage.setItem(t,'1');storageOK=localStorage.getItem(t)==='1';localStorage.removeItem(t);
+ if(!localStorage.getItem(KEY)&&localStorage.getItem(OLD_KEY)){localStorage.setItem(KEY,localStorage.getItem(OLD_KEY));localStorage.removeItem(OLD_KEY);}}catch(e){storageOK=false;}
 let lastRate=0,noSave=false;
 function save(){if(noSave)return;try{const st={};for(const c of cells)if(c.owned)st[c.id]=c.stock;
  localStorage.setItem(KEY,JSON.stringify({scenes:S.scenes,dl:S.dl,sawInflu:S.sawInflu,money:S.money,fix1:S.fix1,invLv:S.invLv,goalsDone:S.goalsDone,bread:S.bread,ratings:S.ratings,staffLv:S.staffLv,tut:S.tut,inv:S.inv,dock:S.dock,levels:S.levels,cells:S.cells,cellLv:S.cellLv,laneLv:S.laneLv,sold:S.sold,lserved:S.lserved,stock:st,stats:S.stats,goal:S.goal,day:S.day,dayT:S.dayT,rep:S.rep,hired:S.hired,night:S.night,todayEarn:S.todayEarn,todayServed:S.todayServed,todayLost:S.todayLost,rate:Math.max(lastRate,rate()),t:Date.now()}));}catch(e){}}
@@ -1430,6 +1440,21 @@ galList.innerHTML=SCENE_ORDER.map(id=>`<button class="gsc" type="button" data-s=
 galList.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)playScene(b.dataset.s,null,true);});
 document.getElementById('scbtn').addEventListener('click',()=>document.getElementById('gal').classList.add('on'));
 document.getElementById('galclose').addEventListener('click',()=>document.getElementById('gal').classList.remove('on'));
+
+/* ================= Export / Import ================= */
+const saveM=document.getElementById('savem'),saveTx=document.getElementById('savetx'),saveGo=document.getElementById('savego');let saveMode='exp';
+function openSave(mode){saveMode=mode;save();const ex=mode==='exp';document.getElementById('savet').textContent=ex?'EXPORT SAVE':'IMPORT SAVE';
+ document.getElementById('saveh').textContent=ex?'Copy this code and keep it somewhere safe. You can load it later with Import save, on any device.':'Paste a save code. This replaces your current progress.';
+ saveTx.value=ex?(()=>{try{return btoa(unescape(encodeURIComponent(localStorage.getItem(KEY)||JSON.stringify({}))));}catch(e){return '';}})():'';saveTx.readOnly=ex;saveGo.textContent=ex?'Copy':'Load';saveM.classList.add('on');if(ex)saveTx.select();else saveTx.focus();}
+document.getElementById('expbtn').addEventListener('click',()=>openSave('exp'));
+document.getElementById('impbtn').addEventListener('click',()=>openSave('imp'));
+document.getElementById('saveclose').addEventListener('click',()=>saveM.classList.remove('on'));
+saveGo.addEventListener('click',()=>{
+ if(saveMode==='exp'){saveTx.select();(navigator.clipboard?navigator.clipboard.writeText(saveTx.value):Promise.reject()).then(()=>toast('Save code copied!','gold')).catch(()=>{try{document.execCommand('copy');toast('Save code copied!','gold');}catch(e){toast('Select the code and copy it manually','red');}});return;}
+ try{const j=decodeURIComponent(escape(atob(saveTx.value.trim().replace(/\s/g,''))));const d=JSON.parse(j);if(!d||typeof d!=='object'||d.money===undefined)throw 0;
+  noSave=true;localStorage.setItem(KEY,j);toast('Save loaded!','gold');setTimeout(()=>location.reload(),400);}
+ catch(e){toast('That save code is not valid','red');}});
+if(!storageOK){const ns=document.getElementById('nostore');document.getElementById('nostorelink').href=location.href;ns.classList.add('on');}
 
 /* ================= Loop ================= */
 function fit(){const w=document.getElementById('screen').clientWidth;let s=w/W;if(s>=2)s=Math.floor(s);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
